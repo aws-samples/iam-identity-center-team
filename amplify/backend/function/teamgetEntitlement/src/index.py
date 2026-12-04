@@ -194,7 +194,6 @@ def handler(event, context):
     groupIds = event["groupIds"]
     username = event["username"]
     eligibility = []
-    maxDuration = 0
     
     print("Id: ", event["id"])
     
@@ -210,9 +209,6 @@ def handler(event, context):
         print(entitlement)
         if "Item" not in entitlement.keys():
             continue
-        duration = entitlement["Item"]["duration"]
-        if int(duration) > maxDuration:
-            maxDuration = int(duration)
         policy = {}
         policy["accounts"] = entitlement["Item"]["accounts"]
 
@@ -232,7 +228,7 @@ def handler(event, context):
 
         policy["permissions"] = entitlement["Item"]["permissions"]
         policy["approvalRequired"] = entitlement["Item"]["approvalRequired"]
-        policy["duration"] = str(maxDuration)
+        policy["duration"] = str(int(entitlement["Item"]["duration"]))
         eligibility.append(policy)
     result = {"id": event["id"], "policy": eligibility, "username":username}
     print(result)
