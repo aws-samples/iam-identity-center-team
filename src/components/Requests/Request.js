@@ -92,15 +92,16 @@ function Request(props) {
     );
   }
 
-  async function getDuration(accountId) {
+  // Longest duration among the policies that grant the account (and role, once chosen).
+  function getDuration(accountId, roleId) {
     setDuration("");
-    const duration = item.map((data) => {
-      data.accounts.map((account, index) => {
-        if (account.id == accountId) {
-          setMaxDuration(data.duration);
-        }
-      });
-    });
+    const durations = item
+      .filter((data) => data.accounts.some((account) => account.id == accountId))
+      .filter((data) => !roleId || data.permissions.some((permission) => permission.id == roleId))
+      .map((data) => Number(data.duration));
+    if (durations.length > 0) {
+      setMaxDuration(Math.max(...durations));
+    }
   }
 
   async function getPermissions(accountId) {
@@ -461,6 +462,7 @@ function Request(props) {
                 onChange={(event) => {
                   setRoleError();
                   setRole(event.detail.selectedOption);
+                  getDuration(account.value, event.detail.selectedOption.value);
                 }}
                 selectedAriaLabel="selected"
               />

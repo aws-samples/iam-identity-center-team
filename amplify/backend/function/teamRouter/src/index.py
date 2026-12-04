@@ -75,16 +75,12 @@ def get_settings():
 
 def getEntitlements(userId, groupIds):
     eligibility = []
-    maxDuration = 0
     for id in [userId] + groupIds:
         if not id:
             continue
         entitlement = get_entitlements(id)
         if "Item" not in entitlement.keys():
             continue
-        duration = entitlement['Item']['duration']
-        if int(duration) > maxDuration:
-            maxDuration = int(duration)
         policy = {}
         policy['accounts'] = entitlement['Item']['accounts']
         
@@ -94,7 +90,7 @@ def getEntitlements(userId, groupIds):
             
         policy['permissions'] = entitlement['Item']['permissions']
         policy['approvalRequired'] = entitlement['Item']['approvalRequired']
-        policy['duration'] = str(maxDuration)
+        policy['duration'] = str(int(entitlement['Item']['duration']))
         
         eligibility.append(policy)
 
@@ -269,21 +265,22 @@ def get_eligibility(request, userId):
     groupIds = [group['GroupId'] for group in list_idc_group_membership(userId)]
     entitlement = getEntitlements(userId=userId, groupIds=groupIds)
     print(entitlement)
-    max_duration_error = True
+    # Longest duration among the policies that grant this account and permission set;
+    # a policy for another permission set must not extend this request.
+    max_duration = 0
     for eligibility in entitlement:
-        if int(request["time"]) <= int(eligibility["duration"]):
-            max_duration_error = False
         for account in eligibility["accounts"]:
             if request["accountId"] ==  account["id"]:
                 for permission in eligibility["permissions"]:
                     if request["roleId"] == permission["id"]:
                         eligible = True
+                        max_duration = max(max_duration, int(eligibility["duration"]))
                         # Only need a single eligibility to not require approval to
                         # bypass approval for this request.
                         if not eligibility["approvalRequired"]:
                             approvalRequired = False
 
-    if max_duration_error:
+    if eligible and int(request["time"]) > max_duration:
         print("Error - Invalid Duration")
         return eligibility_error(request) 
     if eligible:
