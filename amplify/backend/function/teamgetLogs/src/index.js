@@ -468,7 +468,7 @@ export const handler = async (event) => {
         console.error(`Athena query ended with status: ${status} after ${attempts} attempts, executionId: ${queryExecutionId}, sessionId: ${id}`);
       }
     } catch (err) {
-      console.error(`Athena query error for session ${id}:`, err);
+      console.error('Athena query error for session %s:', id, err);
     }
   } else if (AUDIT_MODE === 'cloudtrail_lake') {
     const queryId = await start_query(data);

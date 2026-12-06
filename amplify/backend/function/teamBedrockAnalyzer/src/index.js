@@ -655,7 +655,7 @@ export const handler = async (event) => {
           const result = await analyzeSession(sessionId, requestId, 'auto-analysis');
           results.push(result);
         } catch (err) {
-          console.error(`Batch analysis failed for session ${sessionId}:`, err);
+          console.error('Batch analysis failed for session %s:', sessionId, err);
           results.push({ id: 'error', sessionId, requestId, status: 'failed', error: err.message });
         }
       }
