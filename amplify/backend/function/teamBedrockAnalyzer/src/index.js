@@ -190,7 +190,7 @@ export const getRequestFromDDB = async (requestId) => {
 
 // SQL helpers
 export const escapeSql = (value) => value.replace(/'/g, "''");
-export const escapeLike = (value) => value.replace(/'/g, "''").replace(/%/g, '\\%').replace(/_/g, '\\_');
+export const escapeLike = (value) => value.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/%/g, '\\%').replace(/_/g, '\\_');
 
 export const buildPartitionFilter = (start, end, accountId) => {
   const filters = [];
@@ -223,8 +223,8 @@ export const buildExtendedAthenaQuery = (session) => {
     WHERE ${partitionFilter}
       AND eventTime > '${escapeSql(startTime)}'
       AND eventTime < '${escapeSql(endTime)}'
-      AND lower(useridentity.principalId) LIKE '%:${escapeLike(cleanUsername)}%'
-      AND useridentity.sessionContext.sessionIssuer.arn LIKE '%${escapeLike(role)}%'
+      AND lower(useridentity.principalId) LIKE '%:${escapeLike(cleanUsername)}%' ESCAPE '\\'
+      AND useridentity.sessionContext.sessionIssuer.arn LIKE '%${escapeLike(role)}%' ESCAPE '\\'
       AND readonly = 'false'`;
 };
 

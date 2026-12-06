@@ -77,8 +77,8 @@ const assumeCrossAccountRole = async () => {
 // Escape single quotes for SQL string literals
 const escapeSql = (value) => value.replace(/'/g, "''");
 
-// Escape LIKE pattern special characters and single quotes
-const escapeLike = (value) => value.replace(/'/g, "''").replace(/%/g, '\\%').replace(/_/g, '\\_');
+// Escape LIKE pattern special characters and single quotes (used with ESCAPE '\')
+const escapeLike = (value) => value.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/%/g, '\\%').replace(/_/g, '\\_');
 
 export const buildPartitionFilter = (start, end, accountId) => {
   const filters = [];
@@ -114,8 +114,8 @@ export const buildAthenaQuery = (event) => {
     WHERE ${partitionFilter}
       AND eventTime > '${escapeSql(startTime)}'
       AND eventTime < '${escapeSql(endTime)}'
-      AND lower(useridentity.principalId) LIKE '%:${escapeLike(username.toLowerCase())}%'
-      AND useridentity.sessionContext.sessionIssuer.arn LIKE '%${escapeLike(role)}%'`;
+      AND lower(useridentity.principalId) LIKE '%:${escapeLike(username.toLowerCase())}%' ESCAPE '\\'
+      AND useridentity.sessionContext.sessionIssuer.arn LIKE '%${escapeLike(role)}%' ESCAPE '\\'`;
 };
 
 const startAthenaQuery = async (event) => {
