@@ -351,7 +351,8 @@ const scheduleAutoAnalysis = async (sessionId, requestId, delayMinutes) => {
   const scheduleExpression = `at(${scheduleTime.toISOString().replace(/\.\d{3}Z$/, '')})`;
 
   // Create a unique schedule name using sessionId and timestamp
-  const scheduleName = `team-auto-analysis-${sessionId}-${Date.now()}`;
+  // (base36 timestamp keeps the name within the 64-character Scheduler limit)
+  const scheduleName = `team-auto-analysis-${sessionId}-${Date.now().toString(36)}`;
 
   const command = new CreateScheduleCommand({
     Name: scheduleName,
