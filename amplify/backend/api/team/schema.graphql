@@ -133,7 +133,6 @@ type AnalysisReport
     rules: [
       { allow: groups, groups: ["Auditors"], operations: [read] }
       { allow: groups, groups: ["Admin"], operations: [read] }
-      { allow: private, provider: iam, operations: [create, read, update] }
     ]
   ) {
   id: ID!
