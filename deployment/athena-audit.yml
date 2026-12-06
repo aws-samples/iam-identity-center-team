@@ -213,6 +213,7 @@ Resources:
   GlueDatabase:
     Type: AWS::Glue::Database
     Condition: ShouldCreateResources
+    DeletionPolicy: !If [UseLakeFormation, Retain, Delete]
     Properties:
       CatalogId: !Ref "AWS::AccountId"
       DatabaseInput:
@@ -223,6 +224,7 @@ Resources:
     Type: AWS::Glue::Table
     Condition: ShouldCreateResources
     DependsOn: GlueDatabase
+    DeletionPolicy: !If [UseLakeFormation, Retain, Delete]
     Properties:
       CatalogId: !Ref "AWS::AccountId"
       DatabaseName: !Ref DatabaseName

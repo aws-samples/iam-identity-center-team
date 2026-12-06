@@ -199,7 +199,7 @@ When deleting the `team-athena-audit` stack, the Athena workgroup and results S3
 
 1. The Athena workgroup (default: `team-audit`)
 2. The results S3 bucket (default: `team-athena-results-<account>-<region>`)
-3. The Glue database and table (if created by the stack)
+3. The Glue database and table (if lakeformation is enabled)
 
 ### Table schema
 
