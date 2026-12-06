@@ -228,8 +228,8 @@ export async function getAllApprovers() {
     } while (nextToken);
     return data;
   } catch (err) {
-    console.log("error fetching approvers");
-    return {"error":err}
+    console.log("error fetching approvers", err);
+    return [];
   }
 }
 
@@ -449,8 +449,8 @@ export async function getAllEligibility() {
   } while (nextToken);
     return data;
   } catch (err) {
-    console.log("error fetching eligibility");
-    return {"error":err}
+    console.log("error fetching eligibility", err);
+    return [];
   }
 }
 
