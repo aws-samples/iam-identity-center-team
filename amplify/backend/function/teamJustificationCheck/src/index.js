@@ -21,8 +21,8 @@ try {
   console.warn("Could not load parameters.json:", e.message);
 }
 
-const BASE_MODEL_ID = parameters.BedrockModelId || "amazon.nova-lite-v1:0";
-const BEDROCK_REGION = parameters.BedrockRegion || process.env.REGION || process.env.AWS_REGION;
+const BASE_MODEL_ID = parameters.BedrockModelId || process.env.BEDROCK_MODEL_ID || "amazon.nova-lite-v1:0";
+const BEDROCK_REGION = parameters.BedrockRegion || process.env.BEDROCK_REGION || process.env.REGION || process.env.AWS_REGION;
 
 /**
  * Resolve model ID: all models require a geo prefix for cross-region inference.

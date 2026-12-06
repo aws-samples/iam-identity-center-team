@@ -1,8 +1,6 @@
 [
   {
-    "Action": [
-      "bedrock:InvokeModel"
-    ],
-    "Resource": ["*"]
+    "Action": [],
+    "Resource": []
   }
 ]

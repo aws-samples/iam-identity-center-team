@@ -96,6 +96,12 @@
             },
             "REGION": {
               "Ref": "AWS::Region"
+            },
+            "BEDROCK_MODEL_ID": {
+              "Ref": "BedrockModelId"
+            },
+            "BEDROCK_REGION": {
+              "Ref": "BedrockRegion"
             }
           }
         },
@@ -216,10 +222,7 @@
               ],
               "Resource": [
                 {
-                  "Fn::Sub": "arn:aws:bedrock:${BedrockRegion}:*:foundation-model/${BedrockModelId}"
-                },
-                {
-                  "Fn::Sub": "arn:aws:bedrock:${AWS::Region}:*:foundation-model/${BedrockModelId}"
+                  "Fn::Sub": "arn:aws:bedrock:*:*:foundation-model/${BedrockModelId}"
                 },
                 "arn:aws:bedrock:*:*:inference-profile/*"
               ]
