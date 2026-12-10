@@ -606,7 +606,7 @@
                   "ResultPath": "$.statusError"
                 }
               ],
-              "Next": "Notify Requester Session Ended",
+              "Next": "Check Other Active Requests",
               "Parameters": {
                 "InstanceArn.$": "$.instanceARN",
                 "PermissionSetArn.$": "$.roleId",
@@ -654,8 +654,236 @@
                   "Next": "Pass"
                 }
               ],
-              "Default": "Revoke Permission",
+              "Default": "Check Other Active Requests",
               "Type": "Choice"
+            },
+            "Check Other Active Requests": {
+              "Comment": "IAM Identity Center holds one assignment per user, account and permission set, shared by all of the user's requests for that pair. Count the user's other requests that still need it: in progress, or scheduled with a start time already reached (a back-to-back request whose grant is running right now).",
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "Query In Progress",
+                  "States": {
+                    "Query In Progress": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::aws-sdk:dynamodb:query",
+                      "Parameters": {
+                        "TableName.$": "$.requests_table",
+                        "IndexName": "byEmailAndStatus",
+                        "KeyConditionExpression": "#email = :email AND #status = :status",
+                        "FilterExpression": "accountId = :accountId AND roleId = :roleId AND #id <> :id",
+                        "ExpressionAttributeNames": {
+                          "#email": "email",
+                          "#status": "status",
+                          "#id": "id"
+                        },
+                        "ExpressionAttributeValues": {
+                          ":email": {
+                            "S.$": "$.email"
+                          },
+                          ":status": {
+                            "S": "in progress"
+                          },
+                          ":accountId": {
+                            "S.$": "$.accountId"
+                          },
+                          ":roleId": {
+                            "S.$": "$.roleId"
+                          },
+                          ":id": {
+                            "S.$": "$.id"
+                          }
+                        },
+                        "Select": "COUNT"
+                      },
+                      "ResultSelector": {
+                        "count.$": "$.Count"
+                      },
+                      "Retry": [
+                        {
+                          "ErrorEquals": ["DynamoDb.ProvisionedThroughputExceededException", "DynamoDb.ThrottlingException", "DynamoDb.InternalServerErrorException", "DynamoDb.RequestLimitExceededException"],
+                          "IntervalSeconds": 2,
+                          "BackoffRate": 2,
+                          "MaxAttempts": 5
+                        }
+                      ],
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "Query Scheduled And Due",
+                  "States": {
+                    "Query Scheduled And Due": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::aws-sdk:dynamodb:query",
+                      "Parameters": {
+                        "TableName.$": "$.requests_table",
+                        "IndexName": "byEmailAndStatus",
+                        "KeyConditionExpression": "#email = :email AND #status = :status",
+                        "FilterExpression": "accountId = :accountId AND roleId = :roleId AND #id <> :id AND startTime <= :now",
+                        "ExpressionAttributeNames": {
+                          "#email": "email",
+                          "#status": "status",
+                          "#id": "id"
+                        },
+                        "ExpressionAttributeValues": {
+                          ":email": {
+                            "S.$": "$.email"
+                          },
+                          ":status": {
+                            "S": "scheduled"
+                          },
+                          ":accountId": {
+                            "S.$": "$.accountId"
+                          },
+                          ":roleId": {
+                            "S.$": "$.roleId"
+                          },
+                          ":id": {
+                            "S.$": "$.id"
+                          },
+                          ":now": {
+                            "S.$": "$$.State.EnteredTime"
+                          }
+                        },
+                        "Select": "COUNT"
+                      },
+                      "ResultSelector": {
+                        "count.$": "$.Count"
+                      },
+                      "Retry": [
+                        {
+                          "ErrorEquals": ["DynamoDb.ProvisionedThroughputExceededException", "DynamoDb.ThrottlingException", "DynamoDb.InternalServerErrorException", "DynamoDb.RequestLimitExceededException"],
+                          "IntervalSeconds": 2,
+                          "BackoffRate": 2,
+                          "MaxAttempts": 5
+                        }
+                      ],
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "ResultPath": "$.otherActive",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "Next": "Assignment Still Needed?",
+                  "ResultPath": "$.otherActive"
+                }
+              ],
+              "Next": "Assignment Still Needed?"
+            },
+            "Assignment Still Needed?": {
+              "Comment": "Runs twice: before the delete (no $.revoke yet) and after it. If the check itself failed, fall back to the old behaviour and delete.",
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "And": [
+                    {
+                      "Variable": "$.otherActive.Error",
+                      "IsPresent": true
+                    },
+                    {
+                      "Variable": "$.revoke",
+                      "IsPresent": true
+                    }
+                  ],
+                  "Next": "Notify Requester Session Ended"
+                },
+                {
+                  "Variable": "$.otherActive.Error",
+                  "IsPresent": true,
+                  "Next": "Revoke Permission"
+                },
+                {
+                  "And": [
+                    {
+                      "Variable": "$.revoke",
+                      "IsPresent": true
+                    },
+                    {
+                      "Or": [
+                        {
+                          "Variable": "$.otherActive[0].count",
+                          "NumericGreaterThan": 0
+                        },
+                        {
+                          "Variable": "$.otherActive[1].count",
+                          "NumericGreaterThan": 0
+                        }
+                      ]
+                    }
+                  ],
+                  "Next": "Restore Permission"
+                },
+                {
+                  "Or": [
+                    {
+                      "Variable": "$.otherActive[0].count",
+                      "NumericGreaterThan": 0
+                    },
+                    {
+                      "Variable": "$.otherActive[1].count",
+                      "NumericGreaterThan": 0
+                    }
+                  ],
+                  "Next": "Keep Permission"
+                },
+                {
+                  "Variable": "$.revoke",
+                  "IsPresent": true,
+                  "Next": "Notify Requester Session Ended"
+                }
+              ],
+              "Default": "Revoke Permission"
+            },
+            "Keep Permission": {
+              "Comment": "Another request still needs the assignment, so this request ends without deleting it. $.revoke keeps the shape teamStatus and teamNotifications read to mark the request ended.",
+              "Type": "Pass",
+              "Result": {
+                "Skipped": "assignment kept for another active request",
+                "AccountAssignmentDeletionStatus": {
+                  "Status": "IN_PROGRESS"
+                }
+              },
+              "ResultPath": "$.revoke",
+              "Next": "Notify Requester Session Ended"
+            },
+            "Restore Permission": {
+              "Comment": "A back-to-back request started while this one was being revoked; put its assignment back.",
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:ssoadmin:createAccountAssignment",
+              "Parameters": {
+                "InstanceArn.$": "$.instanceARN",
+                "PermissionSetArn.$": "$.roleId",
+                "PrincipalId.$": "$.userId",
+                "PrincipalType": "USER",
+                "TargetId.$": "$.accountId",
+                "TargetType": "AWS_ACCOUNT"
+              },
+              "ResultPath": "$.restore",
+              "Retry": [
+                {
+                  "ErrorEquals": ["SsoAdmin.ConflictException", "ConflictException", "SsoAdmin.ThrottlingException", "ThrottlingException", "ServiceUnavailable", "InternalServerError"],
+                  "IntervalSeconds": 3,
+                  "BackoffRate": 2,
+                  "MaxAttempts": 5
+                }
+              ],
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "Next": "Notify Requester Session Ended",
+                  "ResultPath": "$.restoreError"
+                }
+              ],
+              "Next": "Notify Requester Session Ended"
             },
             "Update Request Status": {
               "Next": "Revoke Error?",
@@ -1173,12 +1401,12 @@
                 },
                 {
                   "Effect": "Allow",
-                  "Action": ["sso:DeleteAccountAssignment"],
+                  "Action": ["sso:DeleteAccountAssignment", "sso:CreateAccountAssignment"],
                   "Resource": "*"
                 },
                 {
                   "Effect": "Allow",
-                  "Action": ["dynamodb:UpdateItem", "dynamodb:GetItem"],
+                  "Action": ["dynamodb:UpdateItem", "dynamodb:GetItem", "dynamodb:Query"],
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/requests*"
                   }
