@@ -15,6 +15,10 @@ $util.qr($ctx.stash.defaultValues.put("updatedAt", $updatedAt))
 	#end
 #end
 
+#if($ctx.identity.claims && $ctx.args.input.status && !$util.matches("^(approved|rejected|revoked|cancelled)$", $ctx.args.input.status))
+	$util.error('Invalid input')
+#end
+
 #if ($util.matches("\b(approved|rejected)\b", $ctx.args.input.status))
 	$util.qr($ctx.args.input.put("approverId", $ctx.identity.username))
 #elseif ($ctx.args.input.status == "revoked")
