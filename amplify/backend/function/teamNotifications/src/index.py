@@ -5,6 +5,7 @@
 from slack_sdk import WebClient
 import os
 import json
+import html
 import boto3
 from datetime import datetime, timezone
 from dateutil import parser, tz
@@ -290,6 +291,9 @@ def lambda_handler(event: dict, context):
     duration_hours = event["time"]
     justification = event.get("justification", "No justification provided")
     ticket = event.get("ticketNo", "No ticket provided")
+     # Requester-supplied free text: escape &, <, > so it is inert in both HTML email and Slack mrkdwn
+    justification = html.escape(str(justification), quote=False)
+    ticket = html.escape(str(ticket), quote=False)
     login_url = event["sso_login_url"]
     sns_message = json.dumps(event)
     slack_audit_message = ""

@@ -13,5 +13,9 @@
   "author": "",
   "dependencies": {
     "@aws-sdk/client-cloudtrail": "^3.777.0"
+  },
+  "resolutions": {
+    "fast-xml-parser": "5.12.1",
+    "uuid": "11.1.1"
   }
 }

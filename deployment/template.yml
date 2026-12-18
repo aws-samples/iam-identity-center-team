@@ -136,7 +136,7 @@ Resources:
                 - npm ci
             build:
               commands:
-                - npm run build
+                - GENERATE_SOURCEMAP=false npm run build
           artifacts:
             baseDirectory: build
             files:
